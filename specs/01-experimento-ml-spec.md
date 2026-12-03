@@ -46,16 +46,17 @@ Implementar um pipeline enxuto, reproduzível e testado em Python + Scikit-learn
     - `results/metricas_cv_comparativo.png` (F1-Score, Precisão e Recall médios em validação por `K`).
 - **CS-02 (Erro):** `ValueError` descritivo para parâmetros inválidos.
 
-## 6. Restrições e Estrutura do Produto (Sequencial `T1 → T2 → T3`)
+## 6. Restrições e Estrutura do Produto (Sequencial `T1 → T2 → T3 → T4`)
 
 - **Stack:** Python 3.12+, `scikit-learn`, `pandas`, `matplotlib`, `pytest`, `ruff`.
-- **Arquivos:**
-  - **T1:** `pyproject.toml`, `src/config.py`, `src/data.py`, `tests/test_data.py`
-  - **T2:** `src/experiment.py`, `src/run_experiment.py`, `tests/test_experiment.py`
-  - **T3:** `src/plotting.py`, `tests/test_plotting.py`
+- **Arquivos (todos os 4 blocos implementam código + testes):**
+  - **#1 (`T1`):** `pyproject.toml`, `src/config.py`, `src/data.py`, `tests/test_data.py`
+  - **#2 (`T2`):** `src/experiment.py`, `tests/test_experiment.py`
+  - **#3 (`T3`):** `src/analysis.py`, `src/run_experiment.py`, `tests/test_analysis.py`
+  - **#4 (`T4`):** `src/plotting.py`, `tests/test_plotting.py` (+ integração no CLI)
 
 ## 7. Fora de Escopo
 
 - Qualquer modelo ou dataset fora de `KNeighborsClassifier` + `load_breast_cancer`.
 - Análises exploratórias extras não exigidas no enunciado.
-- Relatório de 2–3 páginas e roteiro do vídeo (cobertos na **Task T4**, [02-relatorio-e-video-spec.md](./02-relatorio-e-video-spec.md)).
+- Os critérios do relatório (2–3 páginas), roteiro de vídeo e `README.md` (distribuídos entre `#1`–`#4`, com `README.md` e exportação final de `docs/relatorio.pdf` na `#4`) estão detalhados em [02-relatorio-e-video-spec.md](./02-relatorio-e-video-spec.md).

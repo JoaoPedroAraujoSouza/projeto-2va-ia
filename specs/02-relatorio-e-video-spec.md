@@ -1,6 +1,6 @@
-# Spec — Relatório Técnico (2–3 Páginas) e Roteiro de Vídeo (Task T4)
+# Spec — Relatório Técnico (2–3 Páginas), Roteiro de Vídeo e README (Incremental T1–T4)
 
-> Executar **estritamente após a conclusão e merge da Task T3 na `main`** (fluxo sequencial `T1 → T2 → T3 → T4`), utilizando os números e gráficos reais de `results/`.
+> Construção **incremental dentro de cada issue (`#1 T1 → #2 T2 → #3 T3 → #4 T4`)**: cada pessoa escreve a seção correspondente ao seu bloco em `docs/relatorio.md` e `docs/roteiro-video.md`. Na **#4 (`T4`)**, além dos gráficos e da Seção 4/Bloco 4, o responsável atualiza o `README.md` e exporta o `docs/relatorio.pdf` final (2 a 3 páginas).
 
 ## 1. Objetivo
 

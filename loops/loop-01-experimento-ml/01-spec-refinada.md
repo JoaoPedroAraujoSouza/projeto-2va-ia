@@ -1,10 +1,10 @@
 # Spec Refinada — loop-01-experimento-ml
 
 > Status: **Pronta para revisão no `GATE_DOD`** (congelar após aprovação do grupo/revisor antes de iniciar `T1`).
-> Execução: **estritamente sequencial (`T1 → T2 → T3`)** · **Escopo fechado** a `Projetos para a 2a VA.md`.
+> Execução: **estritamente sequencial e balanceada (`#1 T1 → #2 T2 → #3 T3 → #4 T4`)** · **Escopo fechado** a `Projetos para a 2a VA.md`.
 
 ## 1. Objetivo e Escopo
-Construir o pipeline enxuto em Python (`T1 → T2 → T3`) para investigar o efeito de **`n_neighbors` (`K`)** no **`KNeighborsClassifier`** sobre o dataset **`load_breast_cancer`** com validação cruzada **5-fold estratificada**, gerando `results/metricas_cv.csv` e 2 gráficos que evidenciem **Overfitting**, **Boa Generalização** e **Underfitting**.
+Construir o pipeline enxuto em Python (`T1 → T2 → T3 → T4`) para investigar o efeito de **`n_neighbors` (`K`)** no **`KNeighborsClassifier`** sobre o dataset **`load_breast_cancer`** com validação cruzada **5-fold estratificada**, gerando `results/metricas_cv.csv` e 2 gráficos que evidenciem **Overfitting**, **Boa Generalização** e **Underfitting**. Cada issue implementa código + testes + sua parte de `docs/relatorio.md` e `docs/roteiro-video.md` (com `README.md` e PDF final na `T4`).
 
 ## 2. Parâmetros do Experimento (Proposta para Aprovação no `GATE_DOD`)
 
