@@ -1,6 +1,6 @@
 # Definição de Pronto — loop-01-experimento-ml
 
-> **Status:** `AGUARDANDO_APROVACAO_GATE_DOD`
+> **Status:** `APROVADO_GATE_DOD`
 > Execução: **sequencial e balanceada (`#1 T1 → #2 T2 → #3 T3 → #4 T4`)** · Escopo fechado a `Projetos para a 2a VA.md`.
 > Limiar de aderência: **0,90** · Pesos: 1 (baixo), 2 (médio), 3 (alto) · Gate: `Sim` exige pontuação **1**.
 
@@ -31,6 +31,6 @@
 
 ---
 
-## Perguntas de Aprovação para Fechar o `GATE_DOD`
-1. **Faixa inicial de `K`:** aprovam os 9 valores `[1, 3, 5, 11, 21, 41, 81, 141, 221]`?
-2. **Averaging do F1-Score:** preferem `f1_macro` (recomendado por equilibrar `malignant`/`benign`) ou `f1` binário?
+## Decisões Congeladas no `GATE_DOD`
+1. **Faixa de `K` (`CE-01`):** `(1, 3, 5, 11, 21, 41, 81, 141, 221)` (9 inteiros ímpares únicos).
+2. **Averaging das métricas (`RN-04`):** `"macro"` (`f1_macro`, `precision_macro`, `recall_macro`).
