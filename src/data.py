@@ -42,6 +42,9 @@ def load_dataset() -> BreastCancerDataset:
     if X.isna().any().any() or y.isna().any():
         raise ValueError("DOD-01 violado: o dataset contém valores ausentes (NaN).")
 
+    if not all(pd.api.types.is_numeric_dtype(dtype) for dtype in X.dtypes):
+        raise ValueError("DOD-01 violado: todos os atributos de X devem ser numéricos.")
+
     if not np.isfinite(X.to_numpy()).all():
         raise ValueError("DOD-01 violado: X contém valores não finitos (inf/-inf).")
 
@@ -50,6 +53,9 @@ def load_dataset() -> BreastCancerDataset:
             f"DOD-01 violado: quantidade de feature_names ({len(feature_names)}) "
             f"difere de {EXPECTED_N_FEATURES}."
         )
+
+    if tuple(str(col) for col in X.columns) != feature_names:
+        raise ValueError("DOD-01 violado: colunas de X divergem de feature_names.")
 
     if target_names != EXPECTED_TARGET_NAMES:
         raise ValueError(

@@ -10,9 +10,7 @@ Este estudo investiga empiricamente como a variação de um único hiperparâmet
 
 O `KNeighborsClassifier` é um classificador não paramétrico baseado em instâncias que atribui o rótulo de uma nova amostra pela votação dos `K` exemplos de treinamento mais próximos no espaço de atributos. Por não construir fronteiras paramétricas globais, sua complexidade efetiva é controlada diretamente por `n_neighbors` (`K`): valores muito pequenos produzem fronteiras altamente recortadas e variância elevada (tendência a *overfitting*), ao passo que valores muito grandes suavizam a região de decisão até aproximar a predição da proporção global da classe majoritária (tendência a *underfitting*).
 
-Para cobrir toda essa transição sem empates na votação binária, definiu-se uma grade de **9 valores ímpares**:
-
-$$K \in \{1,\ 3,\ 5,\ 11,\ 21,\ 41,\ 81,\ 141,\ 221\}$$
+Para cobrir toda essa transição sem empates na votação binária, definiu-se uma grade de **9 valores ímpares**: `K ∈ {1, 3, 5, 11, 21, 41, 81, 141, 221}`.
 
 Essa faixa estende-se de `K = 1` (complexidade máxima, com memorização perfeita do conjunto de treino) até `K = 221` (quase metade das 455 amostras disponíveis em cada bloco de treino da validação cruzada *5-fold*), garantindo observação clara dos três cenários exigidos. Todos os demais hiperparâmetros do KNN permanecem fixos ao longo do experimento (`weights="uniform"`, `metric="minkowski"`, `p=2`, equivalente à distância euclidiana), assegurando que as variações medidas sejam atribuíveis exclusivamente a `n_neighbors`.
 
