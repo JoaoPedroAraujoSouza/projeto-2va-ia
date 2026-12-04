@@ -16,7 +16,7 @@ Investigação empírica do efeito de **`n_neighbors` (`K`)** no classificador *
 
 ## Instalação
 
-Com `uv` (recomendado):
+Com `uv` (recomendado — igual em Linux/macOS e Windows):
 
 ```bash
 uv sync --frozen --extra dev
@@ -24,26 +24,89 @@ uv sync --frozen --extra dev
 
 Ou com `pip` em um ambiente virtual Python 3.12+:
 
+**Linux / macOS:**
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+```
+
 ## Execução e Verificação
 
-Executar o experimento completo (imprime a tabela e gera `results/metricas_cv.csv` e os 2 gráficos PNG):
+Executar o experimento completo (imprime a tabela no terminal, exporta `results/metricas_cv.csv` e gera os 2 gráficos PNG em `results/`):
+
+**Linux / macOS:**
 
 ```bash
 .venv/bin/python -m src.run_experiment
 ```
 
+**Windows (PowerShell):**
+
+```powershell
+.\.venv\Scripts\python.exe -m src.run_experiment
+```
+
 Rodar testes e lint/formatação:
+
+**Linux / macOS:**
 
 ```bash
 .venv/bin/pytest -v
 .venv/bin/ruff check src tests
 .venv/bin/ruff format --check src tests
+```
+
+**Windows (PowerShell):**
+
+```powershell
+.\.venv\Scripts\pytest.exe -v
+.\.venv\Scripts\ruff.exe check src tests
+.\.venv\Scripts\ruff.exe format --check src tests
+```
+
+> **Dica no Windows:** se o `pytest` retornar `PermissionError` ao acessar a pasta `Temp`, execute com `--basetemp=.pytest_cache\tmp`.
+
+## Gráficos
+
+O módulo `src/plotting.py` usa o backend `Agg` do Matplotlib para salvar os gráficos diretamente em arquivo (sem abrir janela interativa) ao rodar `src.run_experiment`:
+
+- `results/curva_validacao_f1.png` — curva de validação (F1 Treino vs. Validação ± desvio padrão).
+- `results/metricas_cv_comparativo.png` — comparativo de F1-Score, Precisão e Recall por `K`.
+
+Para abrir as imagens pelo terminal:
+
+**Linux / macOS:**
+
+```bash
+xdg-open results/curva_validacao_f1.png          # no macOS: open ...
+xdg-open results/metricas_cv_comparativo.png     # no macOS: open ...
+```
+
+**Windows (PowerShell):**
+
+```powershell
+start results\curva_validacao_f1.png
+start results\metricas_cv_comparativo.png
+```
+
+Para regerar apenas os gráficos a partir de `results/metricas_cv.csv` (sem re-executar a validação cruzada):
+
+```bash
+# Linux / macOS
+.venv/bin/python -c "import pandas as pd; from src.plotting import generate_plots; print(generate_plots(pd.read_csv('results/metricas_cv.csv')))"
+
+# Windows (PowerShell)
+.\.venv\Scripts\python.exe -c "import pandas as pd; from src.plotting import generate_plots; print(generate_plots(pd.read_csv('results/metricas_cv.csv')))"
 ```
 
 ## Resumo dos Resultados (5-Fold Stratified CV · `f1_macro`)
