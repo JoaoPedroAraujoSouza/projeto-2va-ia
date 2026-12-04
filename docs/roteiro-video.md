@@ -48,3 +48,25 @@
 3. **Verificação automatizada (`tests/test_experiment.py`):**
    - Mostrar os testes comprovando que o `StandardScaler` recebe a média exata de cada *fold* de treino (e não a média global do dataset), além dos testes de determinismo (`random_state=42`) e validação das métricas.
    - **Gancho para o Bloco 3:** com a tabela de médias dos 5 *folds* calculada, o próximo bloco implementa a identificação automática dos 3 cenários, a exportação do CSV e a interface de linha de comando (`CLI`).
+
+
+---
+
+## Bloco 3 — Análise dos Três Cenários, Exportação CSV e CLI (`T3`)
+
+- **Duração estimada:** ~1 min 15 s
+- **Arquivos exibidos em tela:** `src/analysis.py`, `src/run_experiment.py`, `tests/test_analysis.py`, `results/metricas_cv.csv`
+
+### Pontos de Fala
+1. **Identificação objetiva dos 3 cenários pelas métricas (`src/analysis.py`):**
+   - Mostrar `ScenarioSummary`, `identify_scenarios` e `annotate_scenarios`: em vez de fixar índices arbitrários, o código seleciona os três valores exatos de `K` diretamente a partir das curvas da validação cruzada:
+     - **Boa Generalização (`K = 3`):** maximiza `f1_val_mean` (`0.9637 ± 0.0187`), atingindo também a maior Precisão (`0.9704`) e o maior Recall (`0.9590`), com *gap* reduzido para o treino (`0.9792`);
+     - **Overfitting (`K = 1`):** na região de alta complexidade (`K < 3`), apresenta memorização total do treino (`f1_train_mean = 1.0000`) e recuo na validação (`0.9467`), gerando o maior *gap* positivo (`+0.0533`);
+     - **Underfitting (`K = 221`):** na região de suavização excessiva (`K > 3`), sofre queda conjunta em treino (`0.8412`) e validação (`0.8383`), com forte perda de Recall (`0.8181`) devido ao domínio da classe majoritária (`benign`) na votação.
+2. **Persistência segura e execução via linha de comando (`src/run_experiment.py`):**
+   - Mostrar `save_metrics_csv` e `run_experiment`: validação *fail-fast* (`FL-02`) antes de rodar a validação cruzada ou criar pastas/arquivos, gravando `results/metricas_cv.csv` em UTF-8 sem valores ausentes.
+   - Executar ao vivo no terminal `python -m src.run_experiment`, exibindo a tabela alinhada com os 9 valores de `K`, o resumo explícito dos 3 cenários e a confirmação do arquivo `results/metricas_cv.csv`.
+3. **Testes unitários e de integração (`tests/test_analysis.py`):**
+   - Destacar os testes cobrindo curvas sintéticas, desempates determinísticos, rejeição de entradas inválidas sem gerar arquivos parciais, determinismo no dataset real e execução do módulo via `subprocess`.
+   - **Gancho para o Bloco 4:** com os resultados consolidados em `results/metricas_cv.csv`, o bloco final (`T4`) gera as duas visualizações gráficas em `results/`, atualiza o `README.md` e fecha a conclusão e o PDF do relatório.
+
