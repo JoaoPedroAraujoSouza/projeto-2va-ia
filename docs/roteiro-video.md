@@ -27,3 +27,24 @@
 5. **Confiabilidade garantida por testes (`tests/test_data.py`):**
    - Mostrar a suíte em `tests/test_data.py` validando dimensões do dataset e casos positivos/negativos da configuração, rodando `pytest -v` e `ruff check`.
    - **Gancho para o Bloco 2:** com os dados validados e a configuração congelada, o próximo bloco mostra como o `StandardScaler` é encapsulado dentro do `Pipeline` em cada *fold* para evitar *data leakage*.
+
+
+---
+
+## Bloco 2 — Pipeline Anti-Leakage e Validação Cruzada 5-Fold (`T2`)
+
+- **Duração estimada:** ~1 min 15 s
+- **Arquivos exibidos em tela:** `src/experiment.py`, `tests/test_experiment.py`
+
+### Pontos de Fala
+1. **Padronização sem *data leakage* (`build_knn_pipeline`):**
+   - Mostrar `build_knn_pipeline(n_neighbors, config)` em `src/experiment.py` montando `Pipeline([("scaler", StandardScaler()), ("knn", KNeighborsClassifier(...))])`.
+   - Explicar por que `StandardScaler` é essencial no KNN (distância euclidiana é sensível à escala das 30 variáveis) e por que colocá-lo dentro do `Pipeline` garante que média e desvio padrão sejam calculados apenas nos 4 *folds* de treino a cada rodada.
+   - Destacar que apenas `n_neighbors` varia, mantendo `weights="uniform"`, `metric="minkowski"` e `p=2` fixos conforme `src/config.py`.
+2. **Motor de validação cruzada 5-fold (`run_cv_sweep`):**
+   - Mostrar `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` preservando a proporção das classes (`37,3%` malignos e `62,7%` benignos) e garantindo reprodutibilidade entre todos os valores de `K`.
+   - Explicar o uso de `cross_validate(..., scoring=validated.scoring, return_train_score=True)`: para cada um dos 9 valores de `K`, calcula as médias nos 5 *folds* de `f1_val_mean`, `f1_val_std`, `precision_val_mean`, `recall_val_mean` e `f1_train_mean`, retornando um DataFrame estruturado.
+   - Ressaltar por que `f1_train_mean` é coletado junto à validação: comparar treino vs. validação é o que permite diagnosticar *overfitting* (`K` pequeno) e *underfitting* (`K` grande).
+3. **Verificação automatizada (`tests/test_experiment.py`):**
+   - Mostrar os testes comprovando que o `StandardScaler` recebe a média exata de cada *fold* de treino (e não a média global do dataset), além dos testes de determinismo (`random_state=42`) e validação das métricas.
+   - **Gancho para o Bloco 3:** com a tabela de médias dos 5 *folds* calculada, o próximo bloco implementa a identificação automática dos 3 cenários, a exportação do CSV e a interface de linha de comando (`CLI`).

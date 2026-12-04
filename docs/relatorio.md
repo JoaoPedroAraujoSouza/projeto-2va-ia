@@ -19,3 +19,18 @@ Essa faixa estende-se de `K = 1` (complexidade máxima, com memorização perfei
 O experimento utiliza o conjunto nativo `sklearn.datasets.load_breast_cancer`, composto por **569 amostras** descritas por **30 atributos numéricos contínuos** extraídos de imagens digitalizadas de punção aspirativa por agulha fina de massas mamárias (média, erro padrão e pior valor de 10 características morfológicas nucleares, como raio, textura, perímetro e concavidade). O problema é de classificação binária sem valores ausentes (`NaN`), dividido em **212 casos malignos (`0`)** e **357 casos benignos (`1`)**.
 
 Duas características dos dados orientam diretamente o desenho experimental adotado nas etapas seguintes: primeiro, as 30 variáveis apresentam escalas numéricas bastante distintas (por exemplo, área versus suavidade), tornando obrigatória a padronização via `StandardScaler` ajustada estritamente dentro de cada *fold* de treino; segundo, o leve desbalanceamento entre as classes (`37,3%` malignos e `62,7%` benignos) justifica o uso de `averaging="macro"` (`f1_macro`, `precision_macro`, `recall_macro`) para atribuir peso igual à detecção de tumores malignos e benignos.
+
+
+## 2. Metodologia Experimental
+
+### 2.1 Validação Cruzada 5-Fold Estratificada
+
+Para avaliar cada valor de `K` sem depender de uma única partição fixa, adota-se validação cruzada estratificada com 5 partições (`StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`). A estratificação preserva em cada *fold* a proporção original entre casos malignos (`37,3%`) e benignos (`62,7%`), enquanto o embaralhamento com semente fixa (`random_state=42`) assegura que todas as configurações de `K` sejam comparadas exatamente sobre os mesmos subconjuntos (cerca de `455` amostras de treino e `114` de validação por iteração), garantindo reprodutibilidade determinística. A chamada ao `cross_validate` habilita `return_train_score=True` para registrar o F1-Score de treino ao lado do de validação, permitindo contrastar memorização e capacidade de generalização.
+
+### 2.2 Padronização via Pipeline e Prevenção de *Data Leakage*
+
+Como o KNN classifica amostras com base na distância euclidiana (`metric="minkowski"`, `p=2`), variáveis com magnitudes maiores dominariam o cálculo de proximidade na ausência de padronização. A normalização via `StandardScaler()` (média zero e desvio padrão unitário) é encapsulada dentro de `Pipeline([("scaler", StandardScaler()), ("knn", KNeighborsClassifier(...))])` em `src/experiment.py`. Dessa forma, em cada uma das 5 iterações da validação cruzada, os parâmetros de escala são ajustados exclusivamente sobre os 4 *folds* de treinamento e apenas aplicados ao *fold* de validação, eliminando qualquer vazamento de dados (*data leakage*).
+
+### 2.3 Métricas de Avaliação
+
+Para cada `K`, calculam-se as médias nos 5 *folds* de **F1-Score (`f1_macro`)**, **Precisão (`precision_macro`)** e **Recall (`recall_macro`)** em validação, além do desvio padrão do F1-Score de validação e da média do F1-Score de treino. O **F1-Score médio** atua como métrica principal por sintetizar o equilíbrio entre falsos positivos e falsos negativos, enquanto o uso de `averaging="macro"` atribui peso idêntico às classes `malignant` e `benign`. Precisão e Recall médios complementam a análise diagnóstica ao evidenciar o custo entre alarmes falsos e tumores malignos não detectados.
