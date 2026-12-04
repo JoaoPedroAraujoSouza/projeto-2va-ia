@@ -1,0 +1,23 @@
+# Investigação do Impacto de `n_neighbors` (`K`) no `KNeighborsClassifier` sobre o Dataset Breast Cancer Wisconsin
+
+## 1. Introdução, Modelo e Dataset
+
+### 1.1 Objetivo do Experimento
+
+Este estudo investiga empiricamente como a variação de um único hiperparâmetro controla o equilíbrio entre viés e variância — e, consequentemente, a capacidade de generalização — de um classificador supervisionado. A análise avalia o desempenho do algoritmo **K-Vizinhos Mais Próximos (`KNeighborsClassifier`)** sobre o conjunto de dados **Breast Cancer Wisconsin (Diagnostic)** ao variar `n_neighbors` (`K`) em **9 valores distintos**, utilizando validação cruzada estratificada *5-fold* com padronização por *fold* e registrando as médias de **F1-Score** (métrica principal), **Precisão** e **Recall**. O experimento busca caracterizar explicitamente três regimes clássicos de aprendizado: **Overfitting** (modelo excessivamente sensível a ruído local), **Boa Generalização** (equilíbrio ótimo em validação) e **Underfitting** (modelo excessivamente suavizado e restrito).
+
+### 1.2 Escolha do Modelo e Hiperparâmetro (`n_neighbors`)
+
+O `KNeighborsClassifier` é um classificador não paramétrico baseado em instâncias que atribui o rótulo de uma nova amostra pela votação dos `K` exemplos de treinamento mais próximos no espaço de atributos. Por não construir fronteiras paramétricas globais, sua complexidade efetiva é controlada diretamente por `n_neighbors` (`K`): valores muito pequenos produzem fronteiras altamente recortadas e variância elevada (tendência a *overfitting*), ao passo que valores muito grandes suavizam a região de decisão até aproximar a predição da proporção global da classe majoritária (tendência a *underfitting*).
+
+Para cobrir toda essa transição sem empates na votação binária, definiu-se uma grade de **9 valores ímpares**:
+
+$$K \in \{1,\ 3,\ 5,\ 11,\ 21,\ 41,\ 81,\ 141,\ 221\}$$
+
+Essa faixa estende-se de `K = 1` (complexidade máxima, com memorização perfeita do conjunto de treino) até `K = 221` (quase metade das 455 amostras disponíveis em cada bloco de treino da validação cruzada *5-fold*), garantindo observação clara dos três cenários exigidos. Todos os demais hiperparâmetros do KNN permanecem fixos ao longo do experimento (`weights="uniform"`, `metric="minkowski"`, `p=2`, equivalente à distância euclidiana), assegurando que as variações medidas sejam atribuíveis exclusivamente a `n_neighbors`.
+
+### 1.3 Dataset Breast Cancer Wisconsin (Diagnostic)
+
+O experimento utiliza o conjunto nativo `sklearn.datasets.load_breast_cancer`, composto por **569 amostras** descritas por **30 atributos numéricos contínuos** extraídos de imagens digitalizadas de punção aspirativa por agulha fina de massas mamárias (média, erro padrão e pior valor de 10 características morfológicas nucleares, como raio, textura, perímetro e concavidade). O problema é de classificação binária sem valores ausentes (`NaN`), dividido em **212 casos malignos (`0`)** e **357 casos benignos (`1`)**.
+
+Duas características dos dados orientam diretamente o desenho experimental adotado nas etapas seguintes: primeiro, as 30 variáveis apresentam escalas numéricas bastante distintas (por exemplo, área versus suavidade), tornando obrigatória a padronização via `StandardScaler` ajustada estritamente dentro de cada *fold* de treino; segundo, o leve desbalanceamento entre as classes (`37,3%` malignos e `62,7%` benignos) justifica o uso de `averaging="macro"` (`f1_macro`, `precision_macro`, `recall_macro`) para atribuir peso igual à detecção de tumores malignos e benignos.

@@ -1,21 +1,21 @@
 # Spec Refinada — loop-01-experimento-ml
 
-> Status: **Pronta para revisão no `GATE_DOD`** (congelar após aprovação do grupo/revisor antes de iniciar `T1`).
+> Status: **APROVADO NO `GATE_DOD`** (congelada para execução sequencial `T1 → T2 → T3 → T4`).
 > Execução: **estritamente sequencial e balanceada (`#1 T1 → #2 T2 → #3 T3 → #4 T4`)** · **Escopo fechado** a `Projetos para a 2a VA.md`.
 
 ## 1. Objetivo e Escopo
 Construir o pipeline enxuto em Python (`T1 → T2 → T3 → T4`) para investigar o efeito de **`n_neighbors` (`K`)** no **`KNeighborsClassifier`** sobre o dataset **`load_breast_cancer`** com validação cruzada **5-fold estratificada**, gerando `results/metricas_cv.csv` e 2 gráficos que evidenciem **Overfitting**, **Boa Generalização** e **Underfitting**. Cada issue implementa código + testes + sua parte de `docs/relatorio.md` e `docs/roteiro-video.md` (com `README.md` e PDF final na `T4`).
 
-## 2. Parâmetros do Experimento (Proposta para Aprovação no `GATE_DOD`)
+## 2. Parâmetros do Experimento (Travados no `GATE_DOD`)
 
-| Item | Definição proposta | Status |
+| Item | Definição travada | Status |
 |---|---|---|
 | Modelo | `KNeighborsClassifier(weights="uniform", metric="minkowski", p=2)` | Travado pelo grupo |
 | Dataset | `load_breast_cancer` (`569` amostras, `30` atributos, `2` classes) | Travado pelo grupo |
 | Pré-processamento | `StandardScaler()` dentro de `Pipeline` por fold | Obrigatório (anti-leakage) |
 | Validação cruzada | `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` | Obrigatório (5-fold) |
-| Faixa sugerida de `K` (9 valores) | `[1, 3, 5, 11, 21, 41, 81, 141, 221]` | **Confirmar no GATE_DOD** |
-| Averaging das métricas | `f1_macro`, `precision_macro`, `recall_macro` | **Confirmar no GATE_DOD** (`macro` vs `binary`) |
+| Faixa de `K` (9 valores) | `(1, 3, 5, 11, 21, 41, 81, 141, 221)` | Aprovado no `GATE_DOD` |
+| Averaging das métricas | `f1_macro`, `precision_macro`, `recall_macro` | Aprovado no `GATE_DOD` |
 
 ## 3. Contratos (`CE`, `RN`, `FL`, `CS`)
 
@@ -32,7 +32,7 @@ Construir o pipeline enxuto em Python (`T1 → T2 → T3 → T4`) para investiga
 - `RN-05`: Apontar explicitamente os valores exatos de `K` para **Overfitting**, **Boa Generalização** e **Underfitting**.
 
 ### Fluxos Lógicos (`FL-xx`)
-- `FL-01`: Valida configuração (`T1`) → carrega Breast Cancer (`T1`) → executa 5-fold CV e salva `results/metricas_cv.csv` (`T2`) → gera os 2 gráficos PNG em `results/` (`T3`).
+- `FL-01`: Valida configuração (`T1`) → carrega Breast Cancer (`T1`) → executa 5-fold CV (`T2`) → analisa os 3 cenários e salva `results/metricas_cv.csv` (`T3`) → gera os 2 gráficos PNG em `results/` (`T4`).
 - `FL-02`: Qualquer entrada inválida em `CE-01..03` levanta `ValueError` antes de rodar CV ou gravar arquivos.
 
 ### Contratos de Saída (`CS-xx`)
