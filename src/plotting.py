@@ -27,7 +27,7 @@ def plot_validation_curve(metrics_df: pd.DataFrame, output_path: Path) -> Path:
     x_pos = list(range(len(df)))
     k_labels = [str(int(k)) for k in df["k"]]
 
-    fig, ax = plt.subplots(figsize=(8.0, 4.4), dpi=160)
+    fig, ax = plt.subplots(figsize=(8.0, 4.4), dpi=160, layout="constrained")
 
     ax.plot(
         x_pos,
@@ -60,23 +60,36 @@ def plot_validation_curve(metrics_df: pd.DataFrame, output_path: Path) -> Path:
         SCENARIO_GOOD_GENERALIZATION: ("#15803d", (18, 22)),
         SCENARIO_UNDERFITTING: ("#7c3aed", (-138, -16)),
     }
-    for idx, row in df.iterrows():
-        cenario = str(row["cenario"])
+    for idx, row in enumerate(df.itertuples(index=False)):
+        cenario = str(row.cenario)
         if cenario not in scenario_styles:
             continue
         color, offset = scenario_styles[cenario]
-        f1_val = float(row["f1_val_mean"])
-        ax.scatter([idx], [f1_val], s=90, color=color, zorder=5, edgecolors="white", linewidth=1.2)
+        f1_val = float(row.f1_val_mean)
+        ax.scatter(
+            [idx],
+            [f1_val],
+            s=90,
+            color=color,
+            zorder=5,
+            edgecolors="white",
+            linewidths=1.2,
+        )
         ax.annotate(
-            f"{cenario}\n(K={int(row['k'])}, F1={f1_val:.4f})",
+            f"{cenario}\n(K={int(row.k)}, F1={f1_val:.4f})",
             xy=(idx, f1_val),
             xytext=offset,
             textcoords="offset points",
             fontsize=8.5,
             fontweight="bold",
             color=color,
-            bbox={"boxstyle": "round,pad=0.25", "fc": "white", "ec": color, "alpha": 0.92},
-            arrowprops={"arrowstyle": "->", "color": color, "lw": 1.0},
+            bbox={
+                "boxstyle": "round,pad=0.25",
+                "facecolor": "white",
+                "edgecolor": color,
+                "alpha": 0.92,
+            },
+            arrowprops={"arrowstyle": "->", "color": color, "linewidth": 1.0},
         )
 
     ax.set_title(
@@ -89,11 +102,10 @@ def plot_validation_curve(metrics_df: pd.DataFrame, output_path: Path) -> Path:
     ax.set_ylabel("F1-Score (macro)", fontsize=10)
     ax.set_xticks(x_pos, k_labels)
     ax.set_ylim(0.78, 1.06)
-    ax.grid(True, linestyle=":", alpha=0.55)
+    ax.grid(visible=True, linestyle=":", alpha=0.55)
     ax.legend(loc="lower left", fontsize=8.5, frameon=True)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.tight_layout()
     fig.savefig(output_path, bbox_inches="tight")
     plt.close(fig)
     return output_path
@@ -105,7 +117,7 @@ def plot_metrics_comparison(metrics_df: pd.DataFrame, output_path: Path) -> Path
     x_pos = list(range(len(df)))
     k_labels = [str(int(k)) for k in df["k"]]
 
-    fig, ax = plt.subplots(figsize=(8.0, 4.2), dpi=160)
+    fig, ax = plt.subplots(figsize=(8.0, 4.2), dpi=160, layout="constrained")
 
     ax.plot(
         x_pos,
@@ -157,11 +169,10 @@ def plot_metrics_comparison(metrics_df: pd.DataFrame, output_path: Path) -> Path
     ax.set_ylabel("Pontuação média (macro)", fontsize=10)
     ax.set_xticks(x_pos, k_labels)
     ax.set_ylim(0.78, 1.00)
-    ax.grid(True, linestyle=":", alpha=0.55)
+    ax.grid(visible=True, linestyle=":", alpha=0.55)
     ax.legend(loc="lower left", fontsize=8.5, frameon=True)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.tight_layout()
     fig.savefig(output_path, bbox_inches="tight")
     plt.close(fig)
     return output_path
