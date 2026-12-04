@@ -34,3 +34,31 @@ Como o KNN classifica amostras com base na distância euclidiana (`metric="minko
 ### 2.3 Métricas de Avaliação
 
 Para cada `K`, calculam-se as médias nos 5 *folds* de **F1-Score (`f1_macro`)**, **Precisão (`precision_macro`)** e **Recall (`recall_macro`)** em validação, além do desvio padrão do F1-Score de validação e da média do F1-Score de treino. O **F1-Score médio** atua como métrica principal por sintetizar o equilíbrio entre falsos positivos e falsos negativos, enquanto o uso de `averaging="macro"` atribui peso idêntico às classes `malignant` e `benign`. Precisão e Recall médios complementam a análise diagnóstica ao evidenciar o custo entre alarmes falsos e tumores malignos não detectados.
+
+
+## 3. Resultados Experimentais e Análise dos Cenários
+
+### 3.1 Desempenho na Validação Cruzada 5-Fold
+
+A Tabela 1 consolida os resultados obtidos pela execução oficial (`python -m src.run_experiment`, registrados em `results/metricas_cv.csv`, arredondados a quatro casas decimais) ao longo dos 9 valores de `K`:
+
+| `K` (`n_neighbors`) | F1 Validação (`f1_macro`) | Desvio Padrão F1 Val | Precisão Validação | Recall Validação | F1 Treino (`f1_macro`) | Cenário |
+|---:|---:|---:|---:|---:|---:|:---|
+| **1** | **0.9467** | **0.0225** | **0.9527** | **0.9427** | **1.0000** | **Overfitting** |
+| **3** | **0.9637** | **0.0187** | **0.9704** | **0.9590** | **0.9792** | **Boa Generalização** |
+| 5 | 0.9599 | 0.0196 | 0.9664 | 0.9553 | 0.9739 | Intermediário |
+| 11 | 0.9598 | 0.0156 | 0.9689 | 0.9534 | 0.9715 | Intermediário |
+| 21 | 0.9479 | 0.0161 | 0.9621 | 0.9383 | 0.9563 | Intermediário |
+| 41 | 0.9534 | 0.0229 | 0.9690 | 0.9434 | 0.9471 | Intermediário |
+| 81 | 0.9315 | 0.0244 | 0.9539 | 0.9183 | 0.9339 | Intermediário |
+| 141 | 0.9069 | 0.0381 | 0.9364 | 0.8921 | 0.9020 | Intermediário |
+| **221** | **0.8383** | **0.0355** | **0.9049** | **0.8181** | **0.8412** | **Underfitting** |
+
+### 3.2 Caracterização dos Três Cenários de Aprendizado
+
+Com base nas métricas observadas em `src/analysis.py`, apontam-se explicitamente os valores de `K` correspondentes a cada regime:
+
+- **Overfitting (`K = 1`):** ao consultar apenas o vizinho mais próximo, o classificador memoriza integralmente cada subconjunto de treinamento (`F1 Treino = 1.0000`), inclusive exemplos ruidosos na fronteira entre tumores malignos e benignos. Em validação, porém, o desempenho recua para `F1 = 0.9467` (`Precisão = 0.9527`, `Recall = 0.9427`, `std = 0.0225`), produzindo o maior *gap* positivo entre treino e validação de toda a grade (`+0.0533`), assinatura clássica de alta variância.
+- **Boa Generalização (`K = 3`):** a agregação por votação de 3 vizinhos elimina a sensibilidade a pontos isolados sem perder resolução local, alcançando o **maior F1-Score médio de validação (`0.9637`, `std = 0.0187`)**, acompanhado simultaneamente pelos maiores índices de **Precisão (`0.9704`)** e **Recall (`0.9590`)**. O *gap* em relação ao treino (`0.9792`) cai mais de três vezes frente a `K = 1` (`+0.0155`), confirmando o equilíbrio ótimo entre viés e variância (seguido de perto por `K = 5` e `K = 11`, com `F1` de `0.9599` e `0.9598`).
+- **Underfitting (`K = 221`):** ao considerar quase metade das `455` amostras de treinamento de cada *fold*, a vizinhança torna-se excessivamente ampla e suavizada. Há queda severa e simultânea em treino (`F1 = 0.8412`) e validação (`F1 = 0.8383`, `std = 0.0355`), caracterizando alto viés. Destaca-se a deterioração acentuada do **Recall (`0.8181`)** frente à **Precisão (`0.9049`)**: sob vizinhanças muito extensas, a classe majoritária (`benign`, `62,7%`) passa a dominar a votação, elevando falsos negativos na classe minoritária (`malignant`).
+
