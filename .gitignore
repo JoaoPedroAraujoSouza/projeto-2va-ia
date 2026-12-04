@@ -8,9 +8,17 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Referência histórica local (fora do escopo do Projeto 2)
-agy-dev-flow-template/
+# IDEs
+.idea/
 
-# Sistema operacional e editores
+# Arquivos de processo interno e referência (mantidos apenas localmente)
+agy-dev-flow-template/
+.agents/
+GEMINI.md
+specs/
+loops/
+docs/plano-equipe-tasks.md
+
+# Sistema operacional
 .DS_Store
 Thumbs.db

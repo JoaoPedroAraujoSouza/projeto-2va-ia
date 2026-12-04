@@ -1,5 +1,6 @@
-"""Motor experimental KNN com Pipeline anti-leakage e validação cruzada 5-fold estratificada."""
+"""Pipeline KNN anti-leakage e validação cruzada 5-fold estratificada."""
 
+from collections.abc import Sequence
 from typing import Final
 
 import pandas as pd
@@ -8,7 +9,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.config import DEFAULT_CONFIG, ExperimentConfig, validate_config
+from src.config import K_VALUES, KNN_PARAMS, N_SPLITS, RANDOM_STATE, SCORING, validate_k_values
 
 RESULT_COLUMNS: Final[tuple[str, ...]] = (
     "k",
@@ -20,35 +21,15 @@ RESULT_COLUMNS: Final[tuple[str, ...]] = (
 )
 
 
-def _is_strict_int(value: object) -> bool:
-    """Retorna True somente para int puro, rejeitando bool (subclasse de int)."""
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def build_knn_pipeline(
-    n_neighbors: int,
-    config: ExperimentConfig = DEFAULT_CONFIG,
-) -> Pipeline:
-    """Constrói Pipeline (StandardScaler + KNN) sem ajuste prévio (RN-01, RN-02)."""
-    if not _is_strict_int(n_neighbors) or n_neighbors < 1:
-        raise ValueError(
-            f"CE-01 violado: n_neighbors inválido ({n_neighbors!r}); esperado inteiro >= 1."
-        )
-
-    validate_config(config)
+def build_knn_pipeline(n_neighbors: int) -> Pipeline:
+    """Encapsula StandardScaler + KNeighborsClassifier para evitar data leakage por fold."""
+    if isinstance(n_neighbors, bool) or not isinstance(n_neighbors, int) or n_neighbors < 1:
+        raise ValueError(f"n_neighbors inválido ({n_neighbors!r}); esperado inteiro >= 1.")
 
     return Pipeline(
         steps=[
             ("scaler", StandardScaler()),
-            (
-                "knn",
-                KNeighborsClassifier(
-                    n_neighbors=n_neighbors,
-                    weights=config.weights,
-                    metric=config.metric,
-                    p=config.p,
-                ),
-            ),
+            ("knn", KNeighborsClassifier(n_neighbors=n_neighbors, **KNN_PARAMS)),
         ]
     )
 
@@ -56,28 +37,23 @@ def build_knn_pipeline(
 def run_cv_sweep(
     X: pd.DataFrame,
     y: pd.Series,
-    config: ExperimentConfig = DEFAULT_CONFIG,
+    k_values: Sequence[int] = K_VALUES,
 ) -> pd.DataFrame:
-    """Executa 5-fold CV estratificada variando K e retorna métricas médias (RN-03, RN-04)."""
+    """Executa 5-fold CV estratificada variando K e retorna métricas médias por valor de K."""
     if len(X) != len(y):
-        raise ValueError(f"Entradas incompatíveis: len(X)={len(X)} difere de len(y)={len(y)}.")
+        raise ValueError(f"Entradas incompatíveis: len(X)={len(X)} != len(y)={len(y)}.")
 
-    validated = validate_config(config, n_samples=len(X))
-    cv = StratifiedKFold(
-        n_splits=validated.n_splits,
-        shuffle=True,
-        random_state=validated.random_state,
-    )
+    validated_k = validate_k_values(k_values)
+    cv = StratifiedKFold(n_splits=N_SPLITS, shuffle=True, random_state=RANDOM_STATE)
 
     rows: list[dict[str, float | int]] = []
-    for k in validated.k_values:
-        pipeline = build_knn_pipeline(n_neighbors=k, config=validated)
+    for k in validated_k:
         scores = cross_validate(
-            estimator=pipeline,
+            estimator=build_knn_pipeline(n_neighbors=k),
             X=X,
             y=y,
             cv=cv,
-            scoring=validated.scoring,
+            scoring=SCORING,
             return_train_score=True,
         )
         rows.append(

@@ -1,27 +1,55 @@
-# Projeto 2 (2ª VA de IA) — Investigação de Hiperparâmetro em ML (`KNN`)
+# Projeto 2 (2ª VA de IA) — Investigação de Hiperparâmetro no KNN
 
-Investigação empírica do impacto de **`n_neighbors` (`K`)** no desempenho e na generalização do modelo **`KNeighborsClassifier` (KNN)** aplicado ao dataset **Breast Cancer Wisconsin** (`load_breast_cancer`), avaliado via **validação cruzada 5-fold**.
+Investigação empírica do efeito de **`n_neighbors` (`K`)** no classificador **`KNeighborsClassifier`** aplicado ao dataset **Breast Cancer Wisconsin** (`sklearn.datasets.load_breast_cancer`), avaliado via **validação cruzada estratificada 5-fold** com `StandardScaler` encapsulado em `Pipeline`.
 
-> **Status atual:** Dev Flow, especificações de escopo fechado e plano sequencial para 4 pessoas (`T1 → T2 → T3 → T4`) alinhados e prontos para o **GATE_DOD**.
+## Estrutura do Projeto
 
-## Mapa do Repositório
+- `src/config.py` — parâmetros fixos (`K_VALUES`, `N_SPLITS=5`, `RANDOM_STATE=42`, `KNN_PARAMS`, `SCORING`) e validação da grade de `K`.
+- `src/data.py` — carga do dataset Breast Cancer Wisconsin (`569 × 30`).
+- `src/experiment.py` — `Pipeline(StandardScaler + KNeighborsClassifier)` sem *data leakage* e execução da validação cruzada 5-fold (`cross_validate`).
+- `src/analysis.py` — identificação dos três cenários (**Overfitting**, **Boa Generalização** e **Underfitting**) e exportação de `results/metricas_cv.csv`.
+- `src/plotting.py` — geração dos gráficos `results/curva_validacao_f1.png` e `results/metricas_cv_comparativo.png`.
+- `src/run_experiment.py` — ponto de entrada que executa todo o fluxo e imprime a tabela consolidada.
+- `tests/test_pipeline.py` — testes essenciais (integridade do dataset, prova anti-*data leakage*, determinismo, CSV e gráficos).
+- `results/` — tabela `metricas_cv.csv` e gráficos PNG gerados pelo experimento.
+- `docs/relatorio.md` e `docs/relatorio.pdf` — relatório técnico curto (3 páginas).
 
-| Caminho | Finalidade |
-|---|---|
-| [Projetos para a 2a VA.md](./Projetos%20para%20a%202a%20VA.md) | Enunciado oficial do Projeto 2 |
-| [GEMINI.md](./GEMINI.md) | Regras de trabalho no Antigravity (Revisor/Orquestrador + fluxo sequencial) |
-| [.agents/skills/projeto2-ml-hiperparametros/SKILL.md](./.agents/skills/projeto2-ml-hiperparametros/SKILL.md) | Skill condensada com critérios de ML, testes, métricas e entrega |
-| [docs/plano-equipe-tasks.md](./docs/plano-equipe-tasks.md) | Separação sequencial de tasks para 4 pessoas (`T1 → T2 → T3 → T4`) e fluxo Git |
-| [specs/01-experimento-ml-spec.md](./specs/01-experimento-ml-spec.md) | Especificação do pipeline experimental (`T1 → T2 → T3`) |
-| [specs/02-relatorio-e-video-spec.md](./specs/02-relatorio-e-video-spec.md) | Especificação do relatório (2–3 páginas) e roteiro de vídeo (`T4`) |
-| [loops/loop-01-experimento-ml/](./loops/loop-01-experimento-ml/02-definicao-de-pronto.md) | Spec refinada e Definição de Pronto aguardando aprovação no `GATE_DOD` |
+## Instalação
 
-## Decisões Fechadas pelo Grupo
-1. **Modelo:** `KNeighborsClassifier` (`weights="uniform"`, `metric="minkowski"`, `p=2`)
-2. **Hiperparâmetro principal:** `n_neighbors` (`K`, 7 a 10 valores distintos)
-3. **Dataset:** Breast Cancer Wisconsin (`sklearn.datasets.load_breast_cancer`)
-4. **Avaliação e Métricas:** **5-fold CV estratificada** (`StandardScaler` em `Pipeline`), reportando **F1-Score médio** (principal), **Precisão média** e **Recall médio**, e apontando os valores exatos de `K` para **Underfitting**, **Boa Generalização** e **Overfitting**.
+Com `uv` (recomendado):
 
-## Ordem de Execução (Sequencial)
-1. Aprovar o **GATE_DOD** em [loops/loop-01-experimento-ml/02-definicao-de-pronto.md](./loops/loop-01-experimento-ml/02-definicao-de-pronto.md).
-2. **T1 (Pessoa 1)** → merge na `main` → **T2 (Pessoa 2)** → merge na `main` → **T3 (Pessoa 3)** → merge na `main` → **T4 (Pessoa 4)**.
+```bash
+uv sync --frozen --extra dev
+```
+
+Ou com `pip` em um ambiente virtual Python 3.12+:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+## Execução e Verificação
+
+Executar o experimento completo (imprime a tabela e gera `results/metricas_cv.csv` e os 2 gráficos PNG):
+
+```bash
+.venv/bin/python -m src.run_experiment
+```
+
+Rodar testes e lint/formatação:
+
+```bash
+.venv/bin/pytest -v
+.venv/bin/ruff check src tests
+.venv/bin/ruff format --check src tests
+```
+
+## Resumo dos Resultados (5-Fold Stratified CV · `f1_macro`)
+
+| Cenário | `K` (`n_neighbors`) | F1 Validação | Precisão Validação | Recall Validação | F1 Treino |
+|---|---:|---:|---:|---:|---:|
+| **Overfitting** | `1` | `0.9467 ± 0.0225` | `0.9527` | `0.9427` | `1.0000` |
+| **Boa Generalização** | `3` | `0.9637 ± 0.0187` | `0.9704` | `0.9590` | `0.9792` |
+| **Underfitting** | `221` | `0.8383 ± 0.0355` | `0.9049` | `0.8181` | `0.8412` |

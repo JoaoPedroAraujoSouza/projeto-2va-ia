@@ -1,8 +1,5 @@
-"""Orquestrador ponta a ponta e CLI do experimento KNN + Breast Cancer (DOD-06, FL-01)."""
+"""Execução ponta a ponta do experimento KNN + Breast Cancer (5-Fold CV)."""
 
-import argparse
-import sys
-from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,46 +10,39 @@ from src.analysis import (
     ScenarioSummary,
     annotate_scenarios,
     save_metrics_csv,
-    validate_output_csv_path,
 )
-from src.config import DEFAULT_CONFIG, ExperimentConfig, validate_config
 from src.data import load_dataset
 from src.experiment import run_cv_sweep
+from src.plotting import generate_plots
 
 
 @dataclass(frozen=True)
 class ExperimentRunResult:
-    """Resultado consolidado da execução experimental (métricas, cenários e caminho do CSV)."""
+    """Resultado consolidado da execução experimental."""
 
     metrics_df: pd.DataFrame
     scenarios: ScenarioSummary
     csv_path: Path
+    plot_paths: tuple[Path, Path]
 
 
-def run_experiment(
-    config: ExperimentConfig = DEFAULT_CONFIG,
-    output_csv_path: Path | str = DEFAULT_RESULTS_CSV_PATH,
-) -> ExperimentRunResult:
-    """Executa o fluxo FL-01 validando entradas antes de rodar CV ou gravar arquivos (FL-02)."""
-    validated_config = validate_config(config)
-    target_csv = validate_output_csv_path(output_csv_path)
-
-    dataset = load_dataset()
-    validated_config = validate_config(validated_config, n_samples=len(dataset.X))
-
-    cv_df = run_cv_sweep(dataset.X, dataset.y, config=validated_config)
+def run_experiment(output_csv_path: Path = DEFAULT_RESULTS_CSV_PATH) -> ExperimentRunResult:
+    """Carrega dados, executa 5-fold CV, identifica cenários, exporta CSV e gera gráficos."""
+    X, y = load_dataset()
+    cv_df = run_cv_sweep(X, y)
     analyzed_df, scenarios = annotate_scenarios(cv_df)
-    saved_csv = save_metrics_csv(analyzed_df, output_path=target_csv)
-
+    saved_csv = save_metrics_csv(analyzed_df, output_path=output_csv_path)
+    plot_paths = generate_plots(analyzed_df, output_dir=saved_csv.parent)
     return ExperimentRunResult(
         metrics_df=analyzed_df,
         scenarios=scenarios,
         csv_path=saved_csv,
+        plot_paths=plot_paths,
     )
 
 
 def format_experiment_report(result: ExperimentRunResult) -> str:
-    """Formata a tabela de métricas 5-fold e o apontamento explícito dos 3 cenários (CS-01)."""
+    """Formata a tabela de métricas e o resumo dos três cenários para exibição no terminal."""
     df = result.metrics_df
     header = (
         f"{'K':>5} | {'F1 Val':>8} | {'F1 Std':>8} | "
@@ -77,64 +67,42 @@ def format_experiment_report(result: ExperimentRunResult) -> str:
             f"{row['cenario']}"
         )
 
-    overfit_row = df.loc[df["k"] == result.scenarios.overfitting_k].iloc[0]
-    good_row = df.loc[df["k"] == result.scenarios.good_generalization_k].iloc[0]
-    underfit_row = df.loc[df["k"] == result.scenarios.underfitting_k].iloc[0]
-    overfit_gap = float(overfit_row["f1_train_mean"]) - float(overfit_row["f1_val_mean"])
+    overfit = df.loc[df["k"] == result.scenarios.overfitting_k].iloc[0]
+    good = df.loc[df["k"] == result.scenarios.good_generalization_k].iloc[0]
+    underfit = df.loc[df["k"] == result.scenarios.underfitting_k].iloc[0]
+    overfit_gap = float(overfit["f1_train_mean"]) - float(overfit["f1_val_mean"])
 
     lines.extend(
         [
             separator,
-            "Cenários identificados (RN-05):",
+            "Cenários identificados:",
             (
                 f"  - Overfitting       : K = {result.scenarios.overfitting_k} "
-                f"(F1 Treino = {float(overfit_row['f1_train_mean']):.4f}, "
-                f"F1 Val = {float(overfit_row['f1_val_mean']):.4f}, Gap = +{overfit_gap:.4f})"
+                f"(F1 Treino = {float(overfit['f1_train_mean']):.4f}, "
+                f"F1 Val = {float(overfit['f1_val_mean']):.4f}, Gap = +{overfit_gap:.4f})"
             ),
             (
                 f"  - Boa Generalização : K = {result.scenarios.good_generalization_k} "
-                f"(F1 Val = {float(good_row['f1_val_mean']):.4f} "
-                f"+/- {float(good_row['f1_val_std']):.4f}, "
-                f"Precisão = {float(good_row['precision_val_mean']):.4f}, "
-                f"Recall = {float(good_row['recall_val_mean']):.4f})"
+                f"(F1 Val = {float(good['f1_val_mean']):.4f} "
+                f"+/- {float(good['f1_val_std']):.4f}, "
+                f"Precisão = {float(good['precision_val_mean']):.4f}, "
+                f"Recall = {float(good['recall_val_mean']):.4f})"
             ),
             (
                 f"  - Underfitting      : K = {result.scenarios.underfitting_k} "
-                f"(F1 Treino = {float(underfit_row['f1_train_mean']):.4f}, "
-                f"F1 Val = {float(underfit_row['f1_val_mean']):.4f})"
+                f"(F1 Treino = {float(underfit['f1_train_mean']):.4f}, "
+                f"F1 Val = {float(underfit['f1_val_mean']):.4f})"
             ),
             f"Arquivo CSV salvo em: {result.csv_path.as_posix()}",
+            *(f"Gráfico salvo em: {path.as_posix()}" for path in result.plot_paths),
         ]
     )
     return "\n".join(lines)
 
 
-def build_arg_parser() -> argparse.ArgumentParser:
-    """Constrói o parser enxuto da linha de comando."""
-    parser = argparse.ArgumentParser(
-        prog="python -m src.run_experiment",
-        description=(
-            "Executa o experimento 5-fold CV do KNeighborsClassifier no dataset "
-            "Breast Cancer Wisconsin e exporta as métricas para CSV."
-        ),
-    )
-    parser.add_argument(
-        "--output-csv",
-        type=Path,
-        default=DEFAULT_RESULTS_CSV_PATH,
-        help="Caminho de saída do arquivo CSV de métricas (padrão: results/metricas_cv.csv).",
-    )
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> int:
+def main() -> int:
     """Ponto de entrada da CLI `python -m src.run_experiment`."""
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
-
-    parser = build_arg_parser()
-    args = parser.parse_args(list(argv) if argv is not None else None)
-    result = run_experiment(config=DEFAULT_CONFIG, output_csv_path=args.output_csv)
+    result = run_experiment()
     print(format_experiment_report(result))
     return 0
 
